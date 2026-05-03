@@ -1,0 +1,82 @@
+{
+  "project_info": {
+    "project_number": "654585260888",
+    "project_id": "task-managment-a4ed2",
+    "storage_bucket": "task-managment-a4ed2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:654585260888:android:970fd106e7118366fb132d",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "654585260888-aqo9k34a86fhbltvrppr6rc4qjgni70l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAkUGwKK6T0tH0YPqQMQEbe6TX3z7yA6U0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "654585260888-aqo9k34a86fhbltvrppr6rc4qjgni70l.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "654585260888-0fga235v4mb562mlhu7c08ubqvqj40dm.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterApplication1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:654585260888:android:d77b068f8b3d4d3afb132d",
+        "android_client_info": {
+          "package_name": "com.example.task_mangement"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "654585260888-aqo9k34a86fhbltvrppr6rc4qjgni70l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAkUGwKK6T0tH0YPqQMQEbe6TX3z7yA6U0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "654585260888-aqo9k34a86fhbltvrppr6rc4qjgni70l.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "654585260888-0fga235v4mb562mlhu7c08ubqvqj40dm.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterApplication1"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
