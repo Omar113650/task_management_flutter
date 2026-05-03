@@ -49,7 +49,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
 
     setState(() => _isInviting = false);
     _emailController.clear();
-    Navigator.pop(context); // ✅ بيقفل الـ dialog
+    Navigator.pop(context); 
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -98,7 +98,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
                   const BorderSide(color: AppColors.primary, width: 2),
             ),
           ),
-          onSubmitted: (_) => _inviteUser(), // ✅ Enter بيبعت
+          onSubmitted: (_) => _inviteUser(),
         ),
         actions: [
           TextButton(
@@ -166,7 +166,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
                     CircularProgressIndicator(color: AppColors.primary));
           }
 
-          // ✅ لو في error يظهر رسالة
+     
           if (snapshot.hasError) {
             return Center(
               child: Column(
@@ -187,7 +187,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // ─── Summary card ──────────────────────────────────
+        
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -226,7 +226,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
 
               const SizedBox(height: 16),
 
-              // ─── Empty state ───────────────────────────────────
+          
               if (members.isEmpty)
                 Center(
                   child: Padding(
@@ -260,7 +260,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
                   ),
                 )
               else
-                // ─── Member list ─────────────────────────────────
+         
                 ...members.map((member) => _MemberCard(member: member)),
             ],
           );
@@ -270,7 +270,7 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
   }
 }
 
-// ─── MEMBER CARD ──────────────────────────────────────────────────────────────
+
 class _MemberCard extends StatelessWidget {
   final UserModel member;
   const _MemberCard({required this.member});
@@ -316,7 +316,7 @@ class _MemberCard extends StatelessWidget {
 
           const SizedBox(width: 14),
 
-          // ─── Name & Email ─────────────────────────────────────
+       
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +339,7 @@ class _MemberCard extends StatelessWidget {
             ),
           ),
 
-          // ─── Role badge ───────────────────────────────────────
+       
           Container(
             padding:
                 const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

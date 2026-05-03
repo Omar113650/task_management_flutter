@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const SizedBox(height: 60),
 
-              // ─── Logo ──────────────────────────────────────────
+   
               Container(
                 width: 72,
                 height: 72,
@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 36),
 
-              // ─── Form card ─────────────────────────────────────
+   
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -131,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
 
-                      // ✅ Forgot Password link
+          
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -169,7 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 20),
 
-              // ─── Sign up link ──────────────────────────────────
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

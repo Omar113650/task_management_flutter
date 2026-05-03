@@ -1,7 +1,4 @@
-// lib/screens/backlog_screen.dart
-
 import 'package:flutter/material.dart';
-//import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
 import '../models/task.dart';
 import '../services/firestore_service.dart';

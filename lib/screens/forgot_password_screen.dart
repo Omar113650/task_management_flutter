@@ -1,5 +1,3 @@
-// lib/screens/forgot_password_screen.dart
-
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/auth_service.dart';

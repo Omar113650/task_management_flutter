@@ -34,7 +34,7 @@ class NotificationsScreen extends StatelessWidget {
         builder: (context, snapshot) {
           final notifications = snapshot.data ?? [];
 
-          // Show sample notifications if empty (for demo)
+    
           if (notifications.isEmpty) {
             return ListView(
               padding: const EdgeInsets.all(16),

@@ -12,7 +12,7 @@ import 'search_screen.dart';
 import 'notifications_screen.dart';
 import 'backlog_screen.dart';
 import 'team_members_screen.dart';
-import 'project_settings_screen.dart';
+
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -79,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ─── MAIN BOARD PAGE ──────────────────────────────────────────────────────────
+
 class _BoardPage extends StatefulWidget {
   const _BoardPage();
 
@@ -110,21 +110,21 @@ class _BoardPageState extends State<_BoardPage> {
                   fontWeight: FontWeight.bold),
             ),
             Text(
-              'Hello, ${_user?.displayName ?? 'User'} 👋',
+              'Hello, ${_user?.displayName ?? 'User'} ',
               style: TextStyle(
                   color: Colors.white.withOpacity(0.7), fontSize: 12),
             ),
           ],
         ),
         actions: [
-          // ─── Search ─────────────────────────────────────────
+          //  Search 
           IconButton(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SearchScreen())),
             icon: const Icon(Icons.search, color: Colors.white),
           ),
 
-          // ─── Notification bell with badge ───────────────────
+          //  Notification
           StreamBuilder<List<Map<String, dynamic>>>(
             stream: FirestoreService().getNotifications(_user?.uid ?? ''),
             builder: (context, snapshot) {
@@ -167,7 +167,7 @@ class _BoardPageState extends State<_BoardPage> {
             },
           ),
 
-          // ─── Menu ───────────────────────────────────────────
+       
           Builder(
             builder: (ctx) => IconButton(
               onPressed: () => Scaffold.of(ctx).openEndDrawer(),
@@ -210,7 +210,6 @@ class _BoardPageState extends State<_BoardPage> {
   }
 }
 
-// ─── STATS ROW ────────────────────────────────────────────────────────────────
 class _StatsRow extends StatelessWidget {
   final String projectId;
   const _StatsRow({required this.projectId});
@@ -296,7 +295,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// ─── STATUS FILTER ────────────────────────────────────────────────────────────
+
 class _StatusFilter extends StatefulWidget {
   final ValueChanged<String> onChanged;
   const _StatusFilter({required this.onChanged});
@@ -363,7 +362,7 @@ class _StatusFilterState extends State<_StatusFilter> {
   }
 }
 
-// ─── TASK LIST ────────────────────────────────────────────────────────────────
+
 class _TaskList extends StatefulWidget {
   final String projectId;
   const _TaskList({required this.projectId});
@@ -453,7 +452,7 @@ class _TaskListState extends State<_TaskList> {
   }
 }
 
-// ─── SIDE DRAWER ──────────────────────────────────────────────────────────────
+
 class _AppDrawer extends StatelessWidget {
   final String projectId;
   const _AppDrawer({required this.projectId});
@@ -503,19 +502,7 @@ class _AppDrawer extends StatelessWidget {
                   );
                 },
               ),
-              _DrawerItem(
-                icon: Icons.settings_outlined,
-                label: 'Project Settings',
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) =>
-                            ProjectSettingsScreen(projectId: projectId)),
-                  );
-                },
-              ),
+        
               const Spacer(),
               _DrawerItem(
                 icon: Icons.logout,
@@ -566,7 +553,6 @@ class _DrawerItem extends StatelessWidget {
     );
   }
 }
-
 
 
 

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 
-// ─── CUSTOM TEXT FIELD ────────────────────────────────────────────────────────
+
 class CustomTextField extends StatelessWidget {
   final String hint;
   final IconData icon;
@@ -34,7 +34,7 @@ class CustomTextField extends StatelessWidget {
   }
 }
 
-// Internal widget to handle password visibility toggle
+
 class _PasswordTextField extends StatefulWidget {
   final String hint;
   final IconData icon;
@@ -106,7 +106,7 @@ class _PasswordTextFieldState extends State<_PasswordTextField> {
   }
 }
 
-// ─── CUSTOM BUTTON ────────────────────────────────────────────────────────────
+
 class CustomButton extends StatelessWidget {
   final String text;
   final VoidCallback? onTap;
@@ -161,7 +161,7 @@ class CustomButton extends StatelessWidget {
   }
 }
 
-// ─── TASK CARD ────────────────────────────────────────────────────────────────
+
 class TaskCard extends StatelessWidget {
   final String title;
   final String assignee;
@@ -227,7 +227,7 @@ class TaskCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Title and priority badge
+        
             Row(
               children: [
                 Expanded(
@@ -346,7 +346,7 @@ class _Chip extends StatelessWidget {
   }
 }
 
-// ─── SECTION HEADER ───────────────────────────────────────────────────────────
+
 class SectionHeader extends StatelessWidget {
   final String title;
   final String? actionLabel;
@@ -388,7 +388,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-// ─── LOADING OVERLAY ──────────────────────────────────────────────────────────
+
 class LoadingOverlay extends StatelessWidget {
   final bool isLoading;
   final Widget child;

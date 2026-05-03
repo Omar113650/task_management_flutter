@@ -1,5 +1,3 @@
-// lib/screens/register_screen.dart
-
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/auth_service.dart';
@@ -247,22 +245,6 @@ class _Label extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

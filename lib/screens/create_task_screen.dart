@@ -1,4 +1,3 @@
-// lib/screens/create_task_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -30,12 +29,11 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   final _descriptionController = TextEditingController();
   final _assignedToController = TextEditingController();
 
-  // Dropdown values
+
   String _workType = 'Feature';
   String _status = 'To Do';
   String _priority = 'Medium';
 
-  // Dates
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now().add(const Duration(days: 7));
 
@@ -47,7 +45,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   @override
   void initState() {
     super.initState();
-    // If editing, pre-fill form with task data
+   
     if (_isEditing) {
       final t = widget.task!;
       _nameController.text = t.name;
@@ -69,7 +67,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     super.dispose();
   }
 
-  // Pick a date using the date picker dialog
+
   Future<void> _pickDate({required bool isStart}) async {
     final picked = await showDatePicker(
       context: context,
@@ -131,7 +129,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         Navigator.pop(context);
       }
     } else {
-      // Create new task
+      // Create task
       final task = Task(
         id: '',
         name: _nameController.text.trim(),
@@ -203,7 +201,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Work Type
+            
                 _FormField(
                   label: 'Work Type',
                   child: _DropdownField(
@@ -214,7 +212,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Assigned To
+             
                 _FormField(
                   label: 'Assigned To',
                   child: TextFormField(
@@ -224,7 +222,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Description
+             
                 _FormField(
                   label: 'Description',
                   child: TextFormField(
@@ -235,7 +233,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Status
+           
                 _FormField(
                   label: 'Status',
                   child: _DropdownField(
@@ -246,7 +244,6 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Priority
                 _FormField(
                   label: 'Priority',
                   child: _DropdownField(
@@ -257,7 +254,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // Start Date
+              
                 _FormField(
                   label: 'Start Date',
                   child: _DateField(
@@ -266,7 +263,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
 
-                // End Date
+               
                 _FormField(
                   label: 'End Date',
                   child: _DateField(
@@ -317,7 +314,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   }
 }
 
-// ─── HELPER WIDGETS ───────────────────────────────────────────────────────────
+
 
 class _FormField extends StatelessWidget {
   final String label;
@@ -425,47 +422,6 @@ class _DateField extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

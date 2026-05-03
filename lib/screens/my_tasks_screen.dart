@@ -1,5 +1,3 @@
-// lib/screens/my_tasks_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
@@ -17,7 +15,7 @@ class MyTasksScreen extends StatelessWidget {
 
     return Column(
       children: [
-        // AppBar بديل (عشان انت شلت Scaffold)
+    
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
@@ -42,7 +40,7 @@ class MyTasksScreen extends StatelessWidget {
                 );
               }
 
-              // 🔥 مهم جدًا: fallback آمن
+          
               final tasks = snapshot.data ?? [];
 
               if (tasks.isEmpty) {
