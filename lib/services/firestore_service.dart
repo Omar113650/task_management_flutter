@@ -23,7 +23,7 @@ class FirestoreService {
         priority: task.priority,
         startDate: task.startDate,
         endDate: task.endDate,
-        attachments: task.attachments,
+   
         projectId: task.projectId,
         createdBy: task.createdBy,
         createdAt: DateTime.now(),
@@ -346,6 +346,19 @@ class FirestoreService {
       return 'Failed to update photo.';
     }
   }
+
+
+Stream<List<UserModel>> getProjectUsers(String projectId) {
+  return _db
+      .collection('users')
+      .where('projectId', isEqualTo: projectId)
+      .snapshots()
+      .map((snapshot) => snapshot.docs
+          .map((doc) => UserModel.fromMap(doc.data()))
+          .toList());
 }
+
+}
+
 
 

@@ -53,11 +53,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SnackBar(content: Text(error), backgroundColor: Colors.red),
       );
     } else {
-      // Go to verification screen
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => VerificationScreen(email: _emailController.text.trim()),
+          builder: (_) =>
+              VerificationScreen(email: _emailController.text.trim()),
         ),
       );
     }
@@ -113,16 +113,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // ── Full Name ──
                     _Label('Full Name'),
                     CustomTextField(
                       hint: 'John Doe',
                       icon: Icons.person_outline,
                       controller: _nameController,
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Enter your name' : null,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Enter your full name';
+                        }
+                        if (v.trim().length < 3) {
+                          return 'Name must be at least 3 characters';
+                        }
+                        if (!RegExp(r"^[a-zA-Z\u0600-\u06FF\s]+$")
+                            .hasMatch(v.trim())) {
+                          return 'Name must contain letters only';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 16),
 
+            
                     _Label('Email Address'),
                     CustomTextField(
                       hint: 'example@email.com',
@@ -130,8 +143,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) {
-                        if (v == null || v.isEmpty) return 'Enter your email';
-                        if (!v.contains('@')) return 'Invalid email';
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Enter your email address';
+                        }
+                        if (!RegExp(
+                                r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                            .hasMatch(v.trim())) {
+                          return 'Enter a valid email address';
+                        }
                         return null;
                       },
                     ),
@@ -143,11 +162,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       icon: Icons.phone_outlined,
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Enter phone number' : null,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Enter your phone number';
+                        }
+                        final digits =
+                            v.trim().replaceAll(RegExp(r'\s+'), '');
+                        if (!RegExp(r'^\d+$').hasMatch(digits)) {
+                          return 'Phone number must contain digits only';
+                        }
+                        if (digits.length != 11) {
+                          return 'Phone number must be exactly 11 digits';
+                        }
+                        if (!digits.startsWith('01')) {
+                          return 'Phone number must start with 01';
+                        }
+                        if (!RegExp(r'^01[0125]').hasMatch(digits)) {
+                          return 'Invalid network prefix (010, 011, 012, 015)';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 16),
 
+              
                     _Label('Password'),
                     CustomTextField(
                       hint: '••••••••',
@@ -155,14 +193,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _passwordController,
                       isPassword: true,
                       validator: (v) {
-                        if (v == null || v.length < 6) {
-                          return 'Password must be at least 6 characters';
+                        if (v == null || v.isEmpty) {
+                          return 'Enter your password';
+                        }
+                        if (v.length < 8) {
+                          return 'Password must be at least 8 characters';
+                        }
+                        if (!RegExp(r'[A-Z]').hasMatch(v)) {
+                          return 'Password must contain at least one uppercase letter';
+                        }
+                        if (!RegExp(r'[0-9]').hasMatch(v)) {
+                          return 'Password must contain at least one number';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 16),
 
+                 
                     _Label('Confirm Password'),
                     CustomTextField(
                       hint: '••••••••',
@@ -170,6 +218,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _confirmPasswordController,
                       isPassword: true,
                       validator: (v) {
+                        if (v == null || v.isEmpty) {
+                          return 'Please confirm your password';
+                        }
                         if (v != _passwordController.text) {
                           return 'Passwords do not match';
                         }
@@ -190,7 +241,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               const SizedBox(height: 20),
 
-              // Sign in link
+         
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -204,7 +255,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   GestureDetector(
                     onTap: () => Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      MaterialPageRoute(
+                          builder: (_) => const LoginScreen()),
                     ),
                     child: const Text(
                       'Sign in',
@@ -245,8 +297,3 @@ class _Label extends StatelessWidget {
     );
   }
 }
-
-
-
-
-

@@ -14,7 +14,6 @@ class Task {
   final String projectId;
   final String createdBy;
   final DateTime createdAt;
-  final List<String> attachments; 
   final bool isBacklog;
 
 // all is required
@@ -32,7 +31,6 @@ class Task {
     required this.projectId,
     required this.createdBy,
     required this.createdAt,
-    this.attachments = const [],
     this.isBacklog = false,
   });
 
@@ -52,7 +50,6 @@ class Task {
       'projectId': projectId,
       'createdBy': createdBy,
       'createdAt': Timestamp.fromDate(createdAt),
-      'attachments': attachments,
       'isBacklog': isBacklog,
     };
   }
@@ -79,7 +76,6 @@ factory Task.fromMap(Map<String, dynamic> map) {
     projectId: map['projectId'] ?? '',
     createdBy: map['createdBy'] ?? '',
     createdAt: parseDate(map['createdAt']),
-    attachments: List<String>.from(map['attachments'] ?? []),
     isBacklog: map['isBacklog'] ?? false,
   );
 
@@ -111,7 +107,6 @@ factory Task.fromMap(Map<String, dynamic> map) {
       projectId: projectId,
       createdBy: createdBy,
       createdAt: createdAt,
-      attachments: attachments,
       isBacklog: isBacklog ?? this.isBacklog,
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../constants/app_colors.dart';
 import '../models/task.dart';
@@ -20,11 +21,28 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
   final _service = FirestoreService();
   final _submitController = TextEditingController();
   bool _isSubmitting = false;
+  String? _assignedEmail;
 
   @override
   void initState() {
     super.initState();
     _task = widget.task;
+    _loadAssignedEmail();
+  }
+
+  Future<void> _loadAssignedEmail() async {
+    if (_task.assignedTo.isEmpty) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_task.assignedTo)
+          .get();
+      if (doc.exists && mounted) {
+        setState(() => _assignedEmail = doc.data()?['email'] ?? '—');
+      }
+    } catch (_) {
+      setState(() => _assignedEmail = '—');
+    }
   }
 
   @override
@@ -37,21 +55,27 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
   Color get _priorityColor {
     switch (_task.priority) {
-      case 'High': return AppColors.priorityHigh;
-      case 'Low': return AppColors.priorityLow;
-      default: return AppColors.priorityMedium;
+      case 'High':
+        return AppColors.priorityHigh;
+      case 'Low':
+        return AppColors.priorityLow;
+      default:
+        return AppColors.priorityMedium;
     }
   }
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'In Progress': return AppColors.statusInProgress;
-      case 'Done': return AppColors.statusDone;
-      case 'Blocked': return AppColors.statusBlocked;
-      default: return AppColors.statusTodo;
+      case 'In Progress':
+        return AppColors.statusInProgress;
+      case 'Done':
+        return AppColors.statusDone;
+      case 'Blocked':
+        return AppColors.statusBlocked;
+      default:
+        return AppColors.statusTodo;
     }
   }
-
 
   void _showSubmitSheet() {
     _submitController.clear();
@@ -74,7 +98,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -92,10 +115,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 12),
-
-          
                 Container(
                   decoration: BoxDecoration(
                     color: const Color(0xFF0D1117),
@@ -114,10 +134,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
-          
                 Row(
                   children: [
                     Expanded(
@@ -125,30 +142,27 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                         onPressed: _isSubmitting
                             ? null
                             : () async {
-                                if (_submitController.text.trim().isEmpty) {
+                                if (_submitController.text.trim().isEmpty)
                                   return;
-                                }
                                 setSheetState(() => _isSubmitting = true);
-                                final user =
-                                    FirebaseAuth.instance.currentUser;
+                                final user = FirebaseAuth.instance.currentUser;
                                 final error = await _service.submitTask(
                                   taskId: _task.id,
                                   projectId: _task.projectId,
                                   userId: user?.uid ?? '',
-                                  userName:
-                                      user?.displayName ?? 'Unknown',
-                                  content:
-                                      _submitController.text.trim(),
+                                  userName: user?.displayName ?? 'Unknown',
+                                  content: _submitController.text.trim(),
                                 );
-                                setSheetState(
-                                    () => _isSubmitting = false);
+                                setSheetState(() => _isSubmitting = false);
                                 if (!ctx.mounted) return;
                                 Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(error == null
-                                    ? 'Submitted successfully '
-                                    : error),
+                                    content: Text(
+                                      error == null
+                                          ? 'Submitted successfully '
+                                          : error,
+                                    ),
                                     backgroundColor: error == null
                                         ? Colors.green
                                         : Colors.red,
@@ -157,8 +171,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                               },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -186,8 +199,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                           side: const BorderSide(color: Colors.white24),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -201,7 +213,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 8),
               ],
             ),
@@ -218,8 +229,10 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Task Details',
-            style: TextStyle(color: Colors.white, fontSize: 18)),
+        title: const Text(
+          'Task Details',
+          style: TextStyle(color: Colors.white, fontSize: 18),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined, color: Colors.white),
@@ -227,10 +240,8 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
               await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => CreateTaskScreen(
-                    projectId: _task.projectId,
-                    task: _task,
-                  ),
+                  builder: (_) =>
+                      CreateTaskScreen(projectId: _task.projectId, task: _task),
                 ),
               );
             },
@@ -242,10 +253,12 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   title: const Text('Delete Task'),
                   content: const Text(
-                      'Are you sure you want to delete this task?'),
+                    'Are you sure you want to delete this task?',
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
@@ -253,8 +266,10 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('Delete',
-                          style: TextStyle(color: Colors.red)),
+                      child: const Text(
+                        'Delete',
+                        style: TextStyle(color: Colors.red),
+                      ),
                     ),
                   ],
                 ),
@@ -273,7 +288,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -290,22 +304,25 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       const SizedBox(width: 8),
                       _Badge(label: _task.priority, color: _priorityColor),
                       const SizedBox(width: 8),
-                      _Badge(
-                          label: _task.workType,
-                          color: AppColors.primary),
+                      _Badge(label: _task.workType, color: AppColors.primary),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(_task.name,
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark)),
+                  Text(
+                    _task.name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     'Created ${DateFormat('dd MMM yyyy').format(_task.createdAt)}',
                     style: const TextStyle(
-                        color: AppColors.textGrey, fontSize: 12),
+                      color: AppColors.textGrey,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -313,7 +330,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
             const SizedBox(height: 12),
 
-       
             Row(
               children: [
                 Expanded(
@@ -337,19 +353,21 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            SubmissionsScreen(task: _task),
+                        builder: (_) => SubmissionsScreen(task: _task),
                       ),
                     ),
-                    icon: Icon(Icons.list_alt_outlined,
-                        size: 18, color: AppColors.primary),
-                    label: Text('View Submissions',
-                        style:
-                            TextStyle(color: AppColors.primary)),
+                    icon: Icon(
+                      Icons.list_alt_outlined,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                    label: Text(
+                      'View Submissions',
+                      style: TextStyle(color: AppColors.primary),
+                    ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side:
-                          BorderSide(color: AppColors.primary),
+                      side: BorderSide(color: AppColors.primary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -361,7 +379,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
             const SizedBox(height: 12),
 
-       
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -371,62 +388,63 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Update Status',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark)),
+                  const Text(
+                    'Update Status',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                      children:
-                          ['To Do', 'In Progress', 'Done', 'Blocked']
-                              .map((s) {
-                        final isSelected = s == _task.status;
-                        final c = _getStatusColor(s);
-                        return GestureDetector(
-                          onTap: () async {
-                            await _service.updateTaskStatus(
-                              _task.id,
-                              s,
-                              taskName: _task.name,
-                              projectId: _task.projectId,
-                              userId: _task.assignedTo,
-                            );
-                            setState(
-                                () => _task = _task.copyWith(status: s));
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Status updated to $s'),
-                                backgroundColor: Colors.green,
+                      children: ['To Do', 'In Progress', 'Done', 'Blocked'].map(
+                        (s) {
+                          final isSelected = s == _task.status;
+                          final c = _getStatusColor(s);
+                          return GestureDetector(
+                            onTap: () async {
+                              await _service.updateTaskStatus(
+                                _task.id,
+                                s,
+                                taskName: _task.name,
+                                projectId: _task.projectId,
+                                userId: _task.assignedTo,
+                              );
+                              setState(() => _task = _task.copyWith(status: s));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Status updated to $s'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeInOut,
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
                               ),
-                            );
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeInOut,
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? c
-                                  : c.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              s,
-                              style: TextStyle(
-                                color:
-                                    isSelected ? Colors.white : c,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                              decoration: BoxDecoration(
+                                color: isSelected ? c : c.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                s,
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : c,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        },
+                      ).toList(),
                     ),
                   ),
                 ],
@@ -435,7 +453,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
             const SizedBox(height: 12),
 
-          
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -445,12 +462,22 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Details',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: AppColors.textDark)),
+                  const Text(
+                    'Details',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: AppColors.textDark,
+                    ),
+                  ),
                   const SizedBox(height: 16),
+
+                  _DetailRow(
+                    icon: Icons.title,
+                    label: 'Task Name',
+                    value: _task.name,
+                  ),
+
                   _DetailRow(
                     icon: Icons.person_outline,
                     label: 'Assigned To',
@@ -459,21 +486,46 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                         : 'Unassigned',
                   ),
                   _DetailRow(
-                    icon: Icons.calendar_today_outlined,
-                    label: 'Start Date',
-                    value: DateFormat('dd MMM yyyy')
-                        .format(_task.startDate),
+                    icon: Icons.email_outlined,
+                    label: 'Email',
+                    value: _assignedEmail ?? 'Loading...',
+                  ),
+
+                  _DetailRow(
+                    icon: Icons.flag_outlined,
+                    label: 'Status',
+                    value: _task.status,
+                    valueColor: _statusColor,
                   ),
                   _DetailRow(
-                    icon: Icons.event_outlined,
-                    label: 'Due Date',
-                    value:
-                        DateFormat('dd MMM yyyy').format(_task.endDate),
+                    icon: Icons.priority_high_outlined,
+                    label: 'Priority',
+                    value: _task.priority,
+                    valueColor: _priorityColor,
                   ),
+
                   _DetailRow(
                     icon: Icons.work_outline,
                     label: 'Work Type',
                     value: _task.workType,
+                  ),
+
+                  _DetailRow(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Start Date',
+                    value: DateFormat('dd MMM yyyy').format(_task.startDate),
+                  ),
+                  _DetailRow(
+                    icon: Icons.event_outlined,
+                    label: 'Due Date',
+                    value: DateFormat('dd MMM yyyy').format(_task.endDate),
+                  ),
+                  _DetailRow(
+                    icon: Icons.access_time_outlined,
+                    label: 'Created At',
+                    value: DateFormat(
+                      'dd MMM yyyy – hh:mm a',
+                    ).format(_task.createdAt),
                   ),
                 ],
               ),
@@ -481,7 +533,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
             const SizedBox(height: 12),
 
-          
             if (_task.description.isNotEmpty)
               Container(
                 width: double.infinity,
@@ -493,18 +544,22 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Description',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: AppColors.textDark)),
+                    const Text(
+                      'Description',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: AppColors.textDark,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       _task.description,
                       style: const TextStyle(
-                          color: AppColors.textGrey,
-                          fontSize: 14,
-                          height: 1.6),
+                        color: AppColors.textGrey,
+                        fontSize: 14,
+                        height: 1.6,
+                      ),
                     ),
                   ],
                 ),
@@ -517,8 +572,6 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
     );
   }
 }
-
-
 
 class _Badge extends StatelessWidget {
   final String label;
@@ -534,9 +587,14 @@ class _Badge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
-      child: Text(label,
-          style: TextStyle(
-              color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
@@ -545,8 +603,14 @@ class _DetailRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  const _DetailRow(
-      {required this.icon, required this.label, required this.value});
+  final Color? valueColor;
+
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -560,15 +624,22 @@ class _DetailRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: const TextStyle(
-                        color: AppColors.textGrey, fontSize: 11)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textGrey,
+                    fontSize: 11,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(value,
-                    style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500)),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: valueColor ?? AppColors.textDark,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
@@ -577,4 +648,3 @@ class _DetailRow extends StatelessWidget {
     );
   }
 }
-

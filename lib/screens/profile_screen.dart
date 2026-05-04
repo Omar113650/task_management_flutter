@@ -1,10 +1,7 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:image_picker/image_picker.dart';
+
 import '../constants/app_colors.dart';
 import '../services/auth_service.dart';
 import '../widgets/custom_widgets.dart';
@@ -19,17 +16,16 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final _formKey = GlobalKey<FormState>(); 
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+
   bool _isEditing = false;
   bool _isLoading = false;
-  bool _isUploadingPhoto = false;
 
   final _authService = AuthService();
   final _auth = FirebaseAuth.instance;
   final _firestore = FirebaseFirestore.instance;
-  final _storage = FirebaseStorage.instance;
-  final _picker = ImagePicker();
 
   late UserModel _userModel;
 
@@ -38,11 +34,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
 
     final currentUser = _auth.currentUser!;
+
     _userModel = UserModel(
       uid: currentUser.uid,
       name: currentUser.displayName ?? '',
       email: currentUser.email ?? '',
-      photoUrl: currentUser.photoURL ?? '',
+      phone: '',
+      photoUrl: '',
     );
 
     _nameController.text = _userModel.name;
@@ -75,60 +73,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
-  Future<void> _pickAndUploadPhoto() async {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) return;
-
-    final XFile? picked = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 75,
-      maxWidth: 512,
-    );
-    if (picked == null) return;
-
-    setState(() => _isUploadingPhoto = true);
-
-    try {
-      final ref = _storage.ref().child('profile_photos/$uid.jpg');
-
-      if (kIsWeb) {
-        final bytes = await picked.readAsBytes();
-        await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-      } else {
-        await ref.putFile(File(picked.path));
-      }
-
-      final downloadUrl = await ref.getDownloadURL();
-
-      await _firestore
-          .collection('users')
-          .doc(uid)
-          .update({'photoUrl': downloadUrl});
-
-      await _auth.currentUser?.updatePhotoURL(downloadUrl);
-
-      if (mounted) {
-        setState(() {
-          _userModel = UserModel(
-            uid: _userModel.uid,
-            name: _userModel.name,
-            email: _userModel.email,
-            phone: _userModel.phone,
-            photoUrl: downloadUrl,
-            role: _userModel.role,
-            projectId: _userModel.projectId,
-          );
-        });
-        _showSnack('Photo updated successfully ', Colors.green);
-      }
-    } catch (e) {
-      if (mounted) _showSnack('Failed to upload photo: $e', Colors.red);
-    } finally {
-      if (mounted) setState(() => _isUploadingPhoto = false);
-    }
-  }
-
   Future<void> _save() async {
+  
+    if (!_formKey.currentState!.validate()) return;
+
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
 
@@ -151,12 +99,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             name: _nameController.text.trim(),
             email: _userModel.email,
             phone: _phoneController.text.trim(),
-            photoUrl: _userModel.photoUrl,
-            role: _userModel.role,
-            projectId: _userModel.projectId,
+            photoUrl: '',
           );
         });
-        _showSnack('Profile updated successfully ', Colors.green);
+
+        _showSnack('Profile updated successfully', Colors.green);
       }
     } catch (e) {
       if (mounted) {
@@ -167,60 +114,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showSnack(String msg, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: color));
   }
 
   Widget _buildAvatar() {
-    final photoUrl = _userModel.photoUrl;
     final name = _userModel.name.isNotEmpty ? _userModel.name : 'U';
 
-    return Stack(
-      children: [
-        CircleAvatar(
-          radius: 50,
-          backgroundColor: AppColors.primaryLight,
-          backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-          child: photoUrl.isEmpty
-              ? Text(
-                  name[0].toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              : null,
+    return CircleAvatar(
+      radius: 50,
+      backgroundColor: AppColors.primary,
+      child: Text(
+        name[0].toUpperCase(),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 36,
+          fontWeight: FontWeight.bold,
         ),
-        if (_isEditing)
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: _isUploadingPhoto
-                    ? const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.camera_alt,
-                        color: Colors.white, size: 16),
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 
@@ -229,124 +141,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         backgroundColor: AppColors.background,
         title: const Text(
           'Profile',
           style: TextStyle(
-              color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => setState(() => _isEditing = !_isEditing),
+            onPressed: () {
+           
+              if (_isEditing) {
+                _nameController.text = _userModel.name;
+                _phoneController.text = _userModel.phone;
+                _formKey.currentState?.reset();
+              }
+              setState(() => _isEditing = !_isEditing);
+            },
             child: Text(
               _isEditing ? 'Cancel' : 'Edit',
               style: const TextStyle(color: Colors.white),
             ),
           ),
         ],
-        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Center(child: _buildAvatar()),
-            const SizedBox(height: 12),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Center(child: _buildAvatar()),
+              const SizedBox(height: 12),
 
-            Text(
-              _userModel.name.isNotEmpty ? _userModel.name : 'User',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              _userModel.email,
-              style: const TextStyle(color: AppColors.textGrey),
-            ),
-
-            const SizedBox(height: 24),
-
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+              Text(
+                _userModel.name.isNotEmpty ? _userModel.name : 'User',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              child: Column(
-                children: [
-                  _ProfileField(
-                    label: 'Full Name',
-                    icon: Icons.person_outline,
-                    controller: _nameController,
-                    isEditing: _isEditing,
-                  ),
-                  const Divider(height: 24),
-                  _ProfileField(
-                    label: 'Email',
-                    icon: Icons.email_outlined,
-                    controller:
-                        TextEditingController(text: _userModel.email),
-                    isEditing: false,
-                  ),
-                  const Divider(height: 24),
-                  _ProfileField(
-                    label: 'Phone',
-                    icon: Icons.phone_outlined,
-                    controller: _phoneController,
-                    isEditing: _isEditing,
-                    hint: 'Add phone number',
-                  ),
-                  const Divider(height: 24),
-                  _ProfileField(
-                    label: 'Role',
-                    icon: Icons.badge_outlined,
-                    controller:
-                        TextEditingController(text: _userModel.role),
-                    isEditing: false,
-                  ),
-                ],
+
+              Text(
+                _userModel.email,
+                style: const TextStyle(color: AppColors.textGrey),
               ),
-            ),
 
-            if (_isEditing) ...[
-              const SizedBox(height: 20),
-              CustomButton(
-                text: 'Save Changes',
-                onTap: _save,
-                isLoading: _isLoading,
-              ),
-            ],
+              const SizedBox(height: 24),
 
-            const SizedBox(height: 20),
-
-            GestureDetector(
-              onTap: () async {
-                await _authService.logout();
-                if (!mounted) return;
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.all(16),
+              Container(
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Column(
                   children: [
-                    Icon(Icons.logout, color: Colors.red, size: 22),
-                    SizedBox(width: 12),
-                    Text('Logout',
-                        style: TextStyle(
-                            color: Colors.red, fontWeight: FontWeight.w500)),
-                    Spacer(),
-                    Icon(Icons.chevron_right, color: Colors.red),
+                    // Full Name مع validation
+                    _ProfileField(
+                      label: 'Full Name',
+                      icon: Icons.person_outline,
+                      controller: _nameController,
+                      isEditing: _isEditing,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Name is required';
+                        }
+                        if (v.trim().length < 2) {
+                          return 'Name must be at least 2 characters';
+                        }
+                        if (!RegExp(
+                          r'^[a-zA-Z\u0600-\u06FF\s]+$',
+                        ).hasMatch(v.trim())) {
+                          return 'Name must contain letters only';
+                        }
+                        return null;
+                      },
+                    ),
+                    const Divider(height: 24),
+
+                 
+                    _ProfileField(
+                      label: 'Email',
+                      icon: Icons.email_outlined,
+                      controller: TextEditingController(text: _userModel.email),
+                      isEditing: false,
+                    ),
+                    const Divider(height: 24),
+
+                    _ProfileField(
+                      label: 'Phone',
+                      icon: Icons.phone_outlined,
+                      controller: _phoneController,
+                      isEditing: _isEditing,
+                      keyboardType: TextInputType.phone,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Phone is required';
+                        }
+                        if (!RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v.trim())) {
+                          return 'Enter a valid phone number (10-15 digits)';
+                        }
+                        return null;
+                      },
+                    ),
+                    const Divider(height: 24),
+
+                    _ProfileField(
+                      label: 'Role',
+                      icon: Icons.badge_outlined,
+                      controller: TextEditingController(text: _userModel.role),
+                      isEditing: false,
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+
+              if (_isEditing) ...[
+                const SizedBox(height: 20),
+                CustomButton(
+                  text: 'Save Changes',
+                  onTap: _save,
+                  isLoading: _isLoading,
+                ),
+              ],
+
+              const SizedBox(height: 20),
+
+              GestureDetector(
+                onTap: () async {
+                  await _authService.logout();
+                  if (!mounted) return;
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.logout, color: Colors.red),
+                      SizedBox(width: 12),
+                      Text(
+                        'Logout',
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Spacer(),
+                      Icon(Icons.chevron_right, color: Colors.red),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -365,51 +323,53 @@ class _ProfileField extends StatelessWidget {
   final IconData icon;
   final TextEditingController controller;
   final bool isEditing;
-  final String? hint;
+  final String? Function(String?)? validator; 
+  final TextInputType? keyboardType; 
 
   const _ProfileField({
     required this.label,
     required this.icon,
     required this.controller,
     required this.isEditing,
-    this.hint,
+    this.validator,
+    this.keyboardType,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.primary, size: 20),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Icon(icon, color: AppColors.primary, size: 20),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
-                  style: const TextStyle(
-                      color: AppColors.textGrey, fontSize: 11)),
+              Text(
+                label,
+                style: const TextStyle(color: AppColors.textGrey, fontSize: 11),
+              ),
               const SizedBox(height: 4),
               isEditing
-                  ? TextField(
+                  ? TextFormField(
                       controller: controller,
-                      style: const TextStyle(
-                          fontSize: 14, color: AppColors.textDark),
-                      decoration: InputDecoration(
-                        hintText: hint ?? label,
+                      keyboardType: keyboardType,
+                      validator: validator,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        errorStyle: TextStyle(fontSize: 11),
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
                       ),
                     )
                   : Text(
-                      controller.text.isNotEmpty
-                          ? controller.text
-                          : (hint ?? '—'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      controller.text.isNotEmpty ? controller.text : '—',
+                      style: const TextStyle(fontSize: 14),
                     ),
             ],
           ),

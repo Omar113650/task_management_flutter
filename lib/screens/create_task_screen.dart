@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+
 import '../constants/app_colors.dart';
 import '../models/task.dart';
 import '../services/firestore_service.dart';
@@ -9,14 +10,14 @@ import '../widgets/custom_widgets.dart';
 
 class CreateTaskScreen extends StatefulWidget {
   final String projectId;
-  final Task? task; 
-   final bool isBacklog;
+  final Task? task;
+  final bool isBacklog;
 
   const CreateTaskScreen({
     super.key,
     required this.projectId,
     this.task,
-     this.isBacklog = false, 
+    this.isBacklog = false,
   });
 
   @override
@@ -25,10 +26,9 @@ class CreateTaskScreen extends StatefulWidget {
 
 class _CreateTaskScreenState extends State<CreateTaskScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _assignedToController = TextEditingController();
-
 
   String _workType = 'Feature';
   String _status = 'To Do';
@@ -38,19 +38,30 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   DateTime _endDate = DateTime.now().add(const Duration(days: 7));
 
   bool _isLoading = false;
+  bool _userError = false; // ← خطأ الـ user picker
+  bool _dateError = false; // ← خطأ التواريخ
   bool get _isEditing => widget.task != null;
 
   final _service = FirestoreService();
 
+  List<Map<String, dynamic>> _users = [];
+
+  String? _selectedUserId;
+  String? _selectedUserName;
+
   @override
   void initState() {
     super.initState();
-   
+    _loadUsers();
+
     if (_isEditing) {
       final t = widget.task!;
       _nameController.text = t.name;
       _descriptionController.text = t.description;
-      _assignedToController.text = t.assignedToName;
+
+      _selectedUserId = t.assignedTo;
+      _selectedUserName = t.assignedToName;
+
       _workType = t.workType;
       _status = t.status;
       _priority = t.priority;
@@ -59,14 +70,14 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
-    _assignedToController.dispose();
-    super.dispose();
+  Future<void> _loadUsers() async {
+    final snap = await FirebaseFirestore.instance.collection('users').get();
+    setState(() {
+      _users = snap.docs.map((e) {
+        return {'uid': e.id, 'name': e['name'], 'email': e['email']};
+      }).toList();
+    });
   }
-
 
   Future<void> _pickDate({required bool isStart}) async {
     final picked = await showDatePicker(
@@ -76,68 +87,64 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
       lastDate: DateTime(2030),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppColors.primary,
-          ),
+          colorScheme: const ColorScheme.light(primary: AppColors.primary),
         ),
         child: child!,
       ),
     );
+
     if (picked != null) {
       setState(() {
         if (isStart) {
           _startDate = picked;
+
+          if (_startDate.isBefore(_endDate)) _dateError = false;
         } else {
           _endDate = picked;
+          if (_endDate.isAfter(_startDate)) _dateError = false;
         }
       });
     }
   }
 
+  bool _validateAll() {
+    bool formValid = _formKey.currentState!.validate();
+
+    setState(() {
+      _userError = _selectedUserId == null;
+      _dateError = !_endDate.isAfter(_startDate);
+    });
+
+    return formValid && !_userError && !_dateError;
+  }
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_validateAll()) return;
 
     setState(() => _isLoading = true);
 
     final user = FirebaseAuth.instance.currentUser;
 
     if (_isEditing) {
-      // Update existing task
       final updatedTask = widget.task!.copyWith(
         name: _nameController.text.trim(),
         workType: _workType,
-        assignedToName: _assignedToController.text.trim(),
+        assignedTo: _selectedUserId!,
+        assignedToName: _selectedUserName ?? '',
         description: _descriptionController.text.trim(),
         status: _status,
         priority: _priority,
         startDate: _startDate,
         endDate: _endDate,
       );
-      final error = await _service.updateTask(updatedTask);
-      setState(() => _isLoading = false);
-      if (!mounted) return;
-      if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Task updated!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        Navigator.pop(context);
-      }
+      await _service.updateTask(updatedTask);
     } else {
-      // Create task
       final task = Task(
         id: '',
         name: _nameController.text.trim(),
         workType: _workType,
-        assignedTo: user?.uid ?? '',
-        assignedToName: _assignedToController.text.trim().isNotEmpty
-            ? _assignedToController.text.trim()
-            : (user?.displayName ?? 'Me'),
+        assignedTo: _selectedUserId!,
+        assignedToName: _selectedUserName ?? '',
         description: _descriptionController.text.trim(),
         status: _status,
         priority: _priority,
@@ -146,25 +153,15 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         projectId: widget.projectId,
         createdBy: user?.uid ?? '',
         createdAt: DateTime.now(),
-         isBacklog: widget.isBacklog,
+        isBacklog: widget.isBacklog,
       );
-
-      final error = await _service.createTask(task);
-      setState(() => _isLoading = false);
-      if (!mounted) return;
-      if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Task created!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        Navigator.pop(context);
-      }
+      await _service.createTask(task);
     }
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+    Navigator.pop(context);
   }
 
   @override
@@ -176,10 +173,12 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         title: Text(
           _isEditing ? 'Edit Task' : 'Create Task',
           style: const TextStyle(
-              color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
       ),
       body: LoadingOverlay(
         isLoading: _isLoading,
@@ -189,98 +188,138 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             key: _formKey,
             child: Column(
               children: [
-                // Task Name
-                _FormField(
-                  label: 'Task Name',
+            
+                _field(
+                  label: "Task Name",
                   child: TextFormField(
                     controller: _nameController,
-                    decoration: _inputDecoration(
-                        'Task Name', Icons.task_alt_outlined),
-                    validator: (v) =>
-                        (v == null || v.isEmpty) ? 'Enter task name' : null,
+                    decoration: _inputDecoration("Task Name", Icons.task_alt),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Task name is required';
+                      }
+                      if (v.trim().length < 3) {
+                        return 'Task name must be at least 3 characters';
+                      }
+                      if (v.trim().length > 100) {
+                        return 'Task name must be less than 100 characters';
+                      }
+                      return null;
+                    },
                   ),
                 ),
 
-            
-                _FormField(
-                  label: 'Work Type',
-                  child: _DropdownField(
+           
+                _field(
+                  label: "Work Type",
+                  child: _dropdown(
                     value: _workType,
-                    icon: Icons.work_outline,
-                    items: ['Feature', 'Bug', 'Design', 'Testing', 'DevOps'],
+                    items: const [
+                      'Feature',
+                      'Bug',
+                      'Design',
+                      'Testing',
+                      'DevOps',
+                    ],
                     onChanged: (v) => setState(() => _workType = v!),
                   ),
                 ),
 
              
-                _FormField(
-                  label: 'Assigned To',
-                  child: TextFormField(
-                    controller: _assignedToController,
-                    decoration: _inputDecoration(
-                        'Assigned To', Icons.person_outline),
+                _field(
+                  label: "Assign To",
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _userPicker(),
+                      if (_userError)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, left: 12),
+                          child: Text(
+                            'Please select a user to assign this task',
+                            style: TextStyle(color: Colors.red, fontSize: 12),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
 
-             
-                _FormField(
-                  label: 'Description',
+            
+                _field(
+                  label: "Description",
                   child: TextFormField(
                     controller: _descriptionController,
                     maxLines: 3,
                     decoration: _inputDecoration(
-                        'Description', Icons.description_outlined),
+                      "Description",
+                      Icons.description,
+                    ),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Description is required';
+                      }
+                      if (v.trim().length < 10) {
+                        return 'Description must be at least 10 characters';
+                      }
+                      return null;
+                    },
                   ),
                 ),
 
-           
-                _FormField(
-                  label: 'Status',
-                  child: _DropdownField(
+             
+                _field(
+                  label: "Status",
+                  child: _dropdown(
                     value: _status,
-                    icon: Icons.flag_outlined,
-                    items: ['To Do', 'In Progress', 'Done', 'Blocked'],
+                    items: const ['To Do', 'In Progress', 'Done', 'Blocked'],
                     onChanged: (v) => setState(() => _status = v!),
                   ),
                 ),
 
-                _FormField(
-                  label: 'Priority',
-                  child: _DropdownField(
+                _field(
+                  label: "Priority",
+                  child: _dropdown(
                     value: _priority,
-                    icon: Icons.priority_high,
-                    items: ['Low', 'Medium', 'High'],
+                    items: const ['Low', 'Medium', 'High'],
                     onChanged: (v) => setState(() => _priority = v!),
                   ),
                 ),
 
-              
-                _FormField(
-                  label: 'Start Date',
-                  child: _DateField(
-                    date: _startDate,
-                    onTap: () => _pickDate(isStart: true),
+                _field(
+                  label: "Start Date",
+                  child: _date(_startDate, () => _pickDate(isStart: true)),
+                ),
+
+      
+                _field(
+                  label: "End Date",
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _date(
+                        _endDate,
+                        () => _pickDate(isStart: false),
+                        hasError: _dateError,
+                      ),
+                      if (_dateError)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, left: 12),
+                          child: Text(
+                            'End date must be after start date',
+                            style: TextStyle(color: Colors.red, fontSize: 12),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
 
-               
-                _FormField(
-                  label: 'End Date',
-                  child: _DateField(
-                    date: _endDate,
-                    onTap: () => _pickDate(isStart: false),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 CustomButton(
-                  text: _isEditing ? 'Update Task' : 'Save Task',
+                  text: _isEditing ? "Update Task" : "Create Task",
                   onTap: _save,
                   isLoading: _isLoading,
                 ),
-
-                const SizedBox(height: 30),
               ],
             ),
           ),
@@ -289,41 +328,103 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textGrey),
-      prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.inputBorder),
+  Widget _userPicker() {
+    return GestureDetector(
+      onTap: _openUserSheet,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: _box(hasError: _userError),
+        child: Row(
+          children: [
+            Icon(
+              Icons.person_outline,
+              color: _userError ? Colors.red : AppColors.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _selectedUserName ?? "Select User",
+                style: TextStyle(
+                  color: _userError ? Colors.red : AppColors.textDark,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.inputBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
-      ),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
   }
-}
 
+  void _openUserSheet() {
+    TextEditingController search = TextEditingController();
+    List<Map<String, dynamic>> filtered = List.from(_users);
 
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) {
+        return StatefulBuilder(
+          builder: (context, setModal) {
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: search,
+                    decoration: _inputDecoration("Search user", Icons.search),
+                    onChanged: (v) {
+                      setModal(() {
+                        filtered = _users
+                            .where(
+                              (u) =>
+                                  u['name'].toString().toLowerCase().contains(
+                                    v.toLowerCase(),
+                                  ) ||
+                                  u['email'].toString().toLowerCase().contains(
+                                    v.toLowerCase(),
+                                  ),
+                            )
+                            .toList();
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (_, i) {
+                        final u = filtered[i];
+                        return ListTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person),
+                          ),
+                          title: Text(u['name']),
+                          subtitle: Text(u['email']),
+                          onTap: () {
+                            setState(() {
+                              _selectedUserId = u['uid'];
+                              _selectedUserName = u['name'];
+                              _userError = false; // ← امسح الخطأ عند الاختيار
+                            });
+                            Navigator.pop(context);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
-class _FormField extends StatelessWidget {
-  final String label;
-  final Widget child;
-
-  const _FormField({required this.label, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _field({required String label, required Widget child}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -331,11 +432,7 @@ class _FormField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
           const SizedBox(height: 8),
           child,
@@ -343,86 +440,78 @@ class _FormField extends StatelessWidget {
       ),
     );
   }
-}
 
-class _DropdownField extends StatelessWidget {
-  final String value;
-  final IconData icon;
-  final List<String> items;
-  final ValueChanged<String?> onChanged;
-
-  const _DropdownField({
-    required this.value,
-    required this.icon,
-    required this.items,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      value: value,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-      ),
-      style: const TextStyle(color: AppColors.textDark, fontSize: 14),
-      items: items
-          .map((item) => DropdownMenuItem(
-                value: item,
-                child: Text(item),
-              ))
-          .toList(),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  final DateTime date;
-  final VoidCallback onTap;
-
-  const _DateField({required this.date, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _date(DateTime date, VoidCallback onTap, {bool hasError = false}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.inputBorder),
-        ),
+        decoration: _box(hasError: hasError),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined,
-                color: AppColors.primary, size: 20),
-            const SizedBox(width: 12),
+            Icon(
+              Icons.calendar_today,
+              color: hasError ? Colors.red : AppColors.primary,
+            ),
+            const SizedBox(width: 10),
             Text(
               DateFormat('dd MMM yyyy').format(date),
-              style: const TextStyle(
-                  color: AppColors.textDark, fontSize: 14),
+              style: TextStyle(
+                color: hasError ? Colors.red : AppColors.textDark,
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _dropdown({
+    required String value,
+    required List<String> items,
+    required Function(String?) onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: _box(),
+      child: DropdownButton<String>(
+        value: value,
+        isExpanded: true,
+        underline: const SizedBox(),
+        items: items
+            .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+            .toList(),
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: AppColors.primary),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.red, width: 2),
+      ),
+    );
+  }
+
+  BoxDecoration _box({bool hasError = false}) {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: hasError ? Colors.red : Colors.grey.shade300,
+        width: hasError ? 1.5 : 1,
+      ),
+    );
+  }
 }
-
-
-
-
